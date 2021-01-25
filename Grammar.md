@@ -1,16 +1,125 @@
-* **up\_case** = [A-Z] 
-* **digit** = [0-9] 
-* **low\_case** = [a-z]
-* **number** = **digit** **digit*** 
-* **var_id** = **up\_case** (**up\_case** | **digit** | **_**) 
-* **method_id** = **low\_case** (**low\_case** | **up\_case** | **digit** | **_**)*  
-* _stmt_ = **var_id** **=** _expr_ 
-|| **method** **method_id** **(** _params?_ **)** _block_ **end** **method**  <br/>
-|| **loop** **while** _expr_ _block_ **end** **loop** <br/>
-|| **loop** **var_id** **from** _expr_ **to** _expr_ _block_ **end** **loop** <br/> 
-|| **if** _expr_ **then** _block_ **end** **if** <br/>
-|| **if** _expr_ **then** _block_ **else** _block_ **end** **if** <br/>
-|| **if** _expr_ **then** _block_ (**else** **if** _block_)* (**else** _block_)? **end** **if** <br/>
-|| **output** **(** _expr_ **)** <br/>
-|| **input** **(** _expr_ **)** <br/>    
-* _block_ = _stmt_ _stmt_* <br/> 
+```
+=================================
+            TOKENS
+=================================
+
+NUM = [0-9][0-9]*
+
+METHOD_ID = [a-Z][a-z][a-9-_]*
+
+ID = [A-Z][A-9-_]*
+
+STRING = "[a-Z]*"
+
+-- keywords like THEN or IF are all lower-case
+
+=================================
+            GRAMMAR
+=================================
+
+program :: block
+         | block method
+         | empty
+
+method_decl :: METHOD METHOD_ID (param_decl) block END METHOD
+
+param_decl  :: ID
+             | ID, param_decl
+             | empty
+
+block   :: stmt block 
+         | stmt
+         | empty
+
+stmt    :: assignment
+         | if
+         | for loop
+         | while loop
+         | method_call
+         | expr
+         | return
+         | std_method
+         | BREAK
+
+assignment  :: ID = expr
+             | ID = condition
+             | ID = arr_decl
+             | ID = arr_empty
+             | ID = std_method
+             | ID = STACK
+             | ID = QUEUE
+
+if  :: IF condition THEN block END IF
+     | IF condition THEN block ELSE if END IF
+     | IF condition THEN block ELSE if ELSE block END IF
+     | IF condition THEN block ELSE block
+
+for_loop    :: LOOP id FROM expr TO expr block END LOOP
+
+while_loop  :: LOOP WHILE condition block END LOOP
+
+method_call :: method_id(params) 
+
+return  :: RETURN expr
+         | RETURN condition
+         | RETURN
+
+params  :: list_of_elements
+
+condition   :: cmp AND cmp
+             | cmp OR cmp
+             | cmp
+
+cmp :: expr > expr
+     | expr < expr
+     | expr >= expr
+     | expr <= expr
+     | expr == expr
+     | expr != expr
+
+expr    :: term + term
+         | term - term
+         | term
+
+term    :: factor * factor
+         | factor / factor
+         | factor DIV factor
+         | factor MOD factor
+         | factor
+
+factor  :: NUM
+         | STRING
+         | ID
+         | method_call
+         | std_method
+         | arr_acc
+         | (expr)
+
+arr_decl    :: [list_of_elements]
+             | [arr_decl, arr_decl]
+
+list_of_elements    :: expr
+                     | expr, list_of_elements
+                     | empty
+
+arr_empty   :: ARRAY(list_of_elements)
+
+arr_acc :: ID accessor
+
+accessor    :: [NUM]
+             | [NUM] accessor
+             | empty
+
+std_method  :: OUTPUT(params)
+             | INPUT(STRING)
+             | container_method
+
+container_method    :: ID.length()
+                     | ID.push()
+                     | ID.pop(params)
+                     | ID.enqueue(params)
+                     | ID.dequeue()
+                     | ID.getNext()
+
+
+```
